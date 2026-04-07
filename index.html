@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat Web 4toE</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e1e2f;
+            color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        h1 { color: #00d4ff; }
+        #chat {
+            width: 90%;
+            max-width: 600px;
+            height: 450px;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 10px;
+            background: #2b2b3c;
+            overflow-y: scroll;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+        #usuario, #mensaje {
+            width: calc(70% - 10px);
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border: 1px solid #555;
+            background: #3b3b55;
+            color: #fff;
+        }
+        #enviar {
+            padding: 10px 15px;
+            border: none;
+            background-color: #00d4ff;
+            color: #000;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+        #enviar:hover { background-color: #00aacc; }
+
+        .mensaje-container { display: flex; align-items: flex-start; margin: 5px 0; }
+        .mensaje-container.mio { justify-content: flex-end; }
+
+        .avatar {
+            width: 35px; height: 35px;
+            background-color: #ffb400;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold; margin-right: 8px; color: #000; flex-shrink: 0;
+        }
+        .mensaje {
+            max-width: 75%; padding: 8px 12px; border-radius: 15px; word-wrap: break-word;
+        }
+        .mensaje.mio { background-color: #00d4ff; color: #000; border-bottom-right-radius: 0; }
+        .mensaje.otro { background-color: #444466; color: #fff; border-bottom-left-radius: 0; }
+
+        .usuario-nombre { font-weight: bold; display: block; margin-bottom: 3px; }
+        footer { margin-top: 20px; color: #888; font-size: 14px; }
+        a { color: #00d4ff; }
+        .inputs { display: flex; flex-wrap: wrap; justify-content: center; width: 90%; max-width: 600px; }
+    </style>
+</head>
+<body>
+    <h1>Aqui podemos entrar a los links sin tener WhatsApp 😎</h1>
+    <div id="chat"></div>
+    <div class="inputs">
+        <input type="text" id="usuario" placeholder="Tu nombre">
+        <input type="text" id="mensaje" placeholder="Comparte un link o nota...">
+        <button id="enviar">Enviar</button>
+    </div>
+
+    <!-- Firebase v9 modular -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+        import { getDatabase, ref, push, set, onChildAdded } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyBgI_gWpQOzSwRk6azY4kka4zkBATKb4EM",
+          authDomain: "chatweb4toe.firebaseapp.com",
+          databaseURL: "https://chatweb4toe-default-rtdb.firebaseio.com",
+          projectId: "chatweb4toe",
+          storageBucket: "chatweb4toe.firebasestorage.app",
+          messagingSenderId: "220995937486",
+          appId: "1:220995937486:web:fae03ee430cfb204ce5c9f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        const chatDiv = document.getElementById("chat");
+        const mensajeInput = document.getElementById("mensaje");
+        const usuarioInput = document.getElementById("usuario");
+        const enviarBtn = document.getElementById("enviar");
+
+        function enviarMensaje() {
+            const msg = mensajeInput.value.trim();
+            const usuario = usuarioInput.value.trim() || "Anonimo";
+
+            if(msg !== "") {
+                const mensajesRef = ref(db, 'mensajes');
+                const nuevoMsgRef = push(mensajesRef);
+                set(nuevoMsgRef, {
+                    texto: msg,
+                    usuario: usuario
+                });
+                mensajeInput.value = "";
+            }
+        }
+
+        enviarBtn.addEventListener("click", enviarMensaje);
+        mensajeInput.addEventListener("keypress", (e) => { if(e.key === "Enter") enviarMensaje(); });
+
+        const mensajesRef = ref(db, 'mensajes');
+        onChildAdded(mensajesRef, (snapshot) => {
+            const data = snapshot.val();
+            const nombreUsuario = usuarioInput.value.trim() || "Anonimo";
+
+            const contenedor = document.createElement("div");
+            contenedor.classList.add("mensaje-container");
+            contenedor.classList.add(data.usuario === nombreUsuario ? "mio" : "otro");
+
+            const avatar = document.createElement("div");
+            avatar.classList.add("avatar");
+            avatar.textContent = data.usuario.charAt(0).toUpperCase();
+
+            const mensajeDiv = document.createElement("div");
+            mensajeDiv.classList.add("mensaje");
+            mensajeDiv.classList.add(data.usuario === nombreUsuario ? "mio" : "otro");
+
+            const linkRegex = /(https?:\/\/[^\s]+)/g;
+            const textoConLinks = data.texto.replace(linkRegex, '<a href="$1" target="_blank">$1</a>');
+
+            mensajeDiv.innerHTML = `<span class="usuario-nombre">${data.usuario}</span>${textoConLinks}`;
+
+            if(data.usuario === nombreUsuario) {
+                contenedor.appendChild(mensajeDiv);
+                contenedor.appendChild(avatar);
+            } else {
+                contenedor.appendChild(avatar);
+                contenedor.appendChild(mensajeDiv);
+            }
+
+            chatDiv.appendChild(contenedor);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        });
+    </script>
+
+    <footer>Hecho con ❤️ por Maiker</footer>
+</body>
+</html>
